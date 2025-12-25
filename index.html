@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Todo Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --bg:#f3f4f6;
+  --card:#ffffff;
+  --primary:#6c63ff;
+  --secondary:#4facfe;
+  --text:#222;
+  --muted:#777;
+  --success:#2ecc71;
+  --danger:#e74c3c;
+}
+
+body{
+  margin:0;
+  font-family: "Segoe UI", sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:16px;
+  box-sizing: border-box;
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.header h2{
+  margin:0;
+}
+
+.focus-badge{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#fff;
+  padding:8px 14px;
+  border-radius:20px;
+  font-weight:600;
+  margin-top: 10px;
+}
+
+.grid{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card{
+  background:var(--card);
+  border-radius:16px;
+  padding:16px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.05);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  text-align:center;
+}
+
+.stat h3{
+  margin:4px 0;
+  font-size:22px;
+}
+
+.stat span{
+  font-size:13px;
+  color:var(--muted);
+}
+
+.task{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px;
+  border-radius:12px;
+  background:#f9fafb;
+  margin-bottom:10px;
+  flex-direction: row;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.task-left{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  min-width: 0;
+}
+
+.task-time{
+  font-size:12px;
+  color:var(--muted);
+  white-space: nowrap;
+}
+
+.priority-high{color:var(--danger)}
+.priority-medium{color:#f39c12}
+.priority-low{color:var(--success)}
+
+.delete-btn{
+  margin-left:12px;
+  padding:0 10px;
+  height:28px;
+  border:none;
+  border-radius:6px;
+  background:var(--danger);
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+  transition: background 0.13s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.delete-btn:hover{
+  background:#c0392b;
+}
+
+.ai-box{
+  background:linear-gradient(135deg,#6c63ff,#4facfe);
+  color:white;
+  border-radius:16px;
+  padding:16px;
+}
+
+.ai-box p{
+  font-size:14px;
+  opacity:0.9;
+}
+
+.add-task{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+}
+
+.add-task input,select,button{
+  padding:12px;
+  border-radius:12px;
+  border:1px solid #ddd;
+  font-size:14px;
+  box-sizing: border-box;
+}
+
+.add-task button{
+  background:var(--primary);
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+
+.fab{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  background:var(--primary);
+  color:white;
+  font-size:30px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 12px 25px rgba(0,0,0,0.25);
+  cursor:pointer;
+  z-index: 100;
+}
+
+.graph-container{
+  margin:18px 0 0 0;
+  background:var(--card);
+  border-radius:16px;
+  padding:18px;
+  box-shadow:0 5px 15px rgba(0,18,60,0.03);
+  min-width: 0;
+}
+
+.graph-section-title{
+  margin-top:0;
+  margin-bottom:5px;
+  font-size:18px;
+  font-weight:600;
+  color:var(--primary);
+}
+
+.tabs{
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.tab-btn{
+  padding: 7px 18px;
+  background: #eee;
+  color: #333;
+  border-radius: 30px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background .13s;
+}
+
+.tab-btn.active,
+.tab-btn:focus{
+  background: var(--primary);
+  color: #fff;
+}
+
+#weeklyTasksList, #monthlyTasksList{
+  margin:15px 0 0 0;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 8px;
+  }
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .focus-badge {
+    margin-top: 8px;
+  }
+  .card, .ai-box {
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .fab {
+    width: 46px;
+    height: 46px;
+    font-size: 24px;
+    bottom: 12px;
+    right: 12px;
+  }
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .grid {
+    gap: 10px;
+  }
+  .task {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .task-left {
+    gap: 7px;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .container {
+    padding: 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+  }
+  .card, .ai-box {
+    padding: 13px;
+  }
+}
+
+/* Tablet and desktop, 2-column layout */
+@media (min-width:768px) {
+  .grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+  }
+  .header {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
+/* Large desktops - wider layout */
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1300px;
+  }
+}
+
+/* Make sure task contents truncate on narrow view */
+.task-left > div {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60vw;
+}
+
+@media (min-width:600px) {
+  .task-left > div {
+    max-width: 300px;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h2>Hello 👋</h2>
+    <span id="todayDate"></span>
+  </div>
+  <!-- Focus badge displays calculated focus value -->
+  <div class="focus-badge">🎯 Focus: <span id="focus">0</span></div>
+</div>
+
+<div class="grid">
+
+  <!-- LEFT -->
+  <div>
+
+    <!-- STATS -->
+    <div class="card stats">
+      <div class="stat">
+        <h3 id="total">0</h3>
+        <span>Total</span>
+      </div>
+      <div class="stat">
+        <h3 id="done">0</h3>
+        <span>Completed</span>
+      </div>
+      <div class="stat">
+        <h3 id="pending">0</h3>
+        <span>Pending</span>
+      </div>
+    </div>
+
+    <!-- GRAPHS SECTION -->
+    <div class="graph-container card">
+      <div class="tabs">
+        <button class="tab-btn active" id="weekly-tab" onclick="showTab('weekly')">Weekly</button>
+        <button class="tab-btn" id="monthly-tab" onclick="showTab('monthly')">Monthly</button>
+      </div>
+      <h4 class="graph-section-title" id="graphLabel">Tasks This Week</h4>
+      <canvas id="tasksChart" height="65"></canvas>
+    </div>
+
+    <!-- WEEKLY TASKS LIST -->
+    <div class="card" id="weeklyTasksSection">
+      <h3>This Week's Tasks</h3>
+      <div id="weeklyTasksList"></div>
+    </div>
+    <!-- MONTHLY TASKS LIST (hidden by default, toggled by tab)-->
+    <div class="card" id="monthlyTasksSection" style="display: none;">
+      <h3>This Month's Tasks</h3>
+      <div id="monthlyTasksList"></div>
+    </div>
+
+    <!-- TODAY'S TASKS -->
+    <div class="card">
+      <h3>Today’s Tasks</h3>
+      <div id="taskList"></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div>
+
+    <!-- AI BOX -->
+    <div class="ai-box">
+      <h3>🧠 AI Daily Plan</h3>
+      <p id="aiText">Add tasks to generate smart plan.</p>
+      <button onclick="generatePlan()" style="margin-top:10px;padding:10px;border:none;border-radius:10px;background:white;color:#333;cursor:pointer;">
+        Generate
+      </button>
+    </div>
+
+    <!-- ADD TASK -->
+    <div class="card">
+      <h3>Add Task</h3>
+      <div class="add-task">
+        <input id="title" placeholder="Task name">
+        <input id="time" type="time">
+        <select id="priority">
+          <option>High</option>
+          <option>Medium</option>
+          <option>Low</option>
+        </select>
+        <button onclick="addTask()">Add Task</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<div class="fab" onclick="document.querySelector('.add-task input').focus()">+</div>
+
+<script>
+const today = new Date();
+document.getElementById("todayDate").innerText = today.toDateString();
+
+let tasks = JSON.parse(localStorage.tasks || "[]");
+
+function getISODate(dt=new Date()){
+  return dt.toISOString().slice(0,10);
+}
+
+function addTask(){
+  if(!title.value || !time.value) return alert("Fill all fields");
+  // store each task's creation date as iso string
+  tasks.push({
+    title:title.value,
+    time:time.value,
+    priority:priority.value,
+    done:false,
+    date: getISODate(today)
+  });
+  save();
+  render();
+  updateGraphsAndTabs();
+}
+
+function toggle(i){
+  tasks[i].done=!tasks[i].done;
+  save();
+  render();
+  updateGraphsAndTabs();
+}
+
+// --- NEW: Delete Task function ---
+function deleteTask(i){
+  if (confirm("Delete this task?")) {
+    tasks.splice(i,1);
+    save();
+    render();
+    updateGraphsAndTabs();
+  }
+}
+
+function save(){
+  localStorage.tasks = JSON.stringify(tasks);
+}
+
+function updateFocusBadge() {
+  const todayStr = getISODate(today);
+  let totalToday = 0;
+  let focusScore = 0;
+  tasks.forEach(task=>{
+    if(task.date === todayStr && task.done) {
+      if(task.priority==="High") focusScore += 3;
+      else if(task.priority==="Medium") focusScore += 2;
+      else focusScore += 1;
+    }
+    if(task.date === todayStr){
+      totalToday++;
+    }
+  });
+  let focusElem = document.getElementById("focus");
+  if (!focusElem) return;
+  if(totalToday === 0){
+    focusElem.innerText = "0";
+    focusElem.title = "No tasks today";
+    return;
+  }
+  let completedToday = tasks.filter(t=>t.date === todayStr && t.done).length;
+  let percent = Math.round(completedToday/totalToday*100);
+  if(focusScore>0){
+    focusElem.innerText = focusScore;
+    focusElem.title = "Focus score = completed high/med/low priority tasks today";
+  }else{
+    focusElem.innerText = percent;
+    focusElem.title = percent+"% of today's tasks completed";
+  }
+}
+
+function render(){
+  taskList.innerHTML="";
+  let done=0;
+  let pend=0;
+  const todayStr=getISODate(today);
+  tasks.forEach((t,i)=>{
+    if(t.date === todayStr){
+      const div=document.createElement("div");
+      div.className="task";
+      div.innerHTML=`
+        <div class="task-left">
+        <input type="checkbox" ${t.done?"checked":""} onchange="toggle(${i})">
+        <div>
+          <b>${t.title}</b><br>
+          <span class="task-time">${t.time||''}</span>
+        </div>
+        </div>
+        <span class="priority-${t.priority?(t.priority.toLowerCase()):'low'}">${t.priority||'Low'}</span>
+        <button class="delete-btn" title="Delete Task" onclick="deleteTask(${i})">&times;</button>
+      `;
+      taskList.appendChild(div);
+    }
+    if(t.done) done++;
+    else pend++;
+  });
+  total.innerText=tasks.length;
+  doneEl.innerText=done;
+  pending.innerText=pend;
+  updateFocusBadge();
+}
+
+function generatePlan(){
+  if(tasks.length===0){
+    aiText.innerText="No tasks yet 🙂";
+    return;
+  }
+  const sorted=[...tasks].filter(t=>!t.done)
+    .sort((a,b)=>{
+      const w=p=>p==="High"?3:p==="Medium"?2:1;
+      return w(b.priority)-w(a.priority);
+    });
+  if(sorted.length===0){
+    aiText.innerText = "All tasks complete 🎉"
+  } else {
+    aiText.innerText=
+      "Start with: "+sorted[0].title+
+      ". High priority tasks first gives better focus.";
+  }
+}
+
+const doneEl=document.getElementById("done");
+
+function getLast7Days(){
+  const arr = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    arr.push(getISODate(d));
+  }
+  return arr;
+}
+
+function getMonthDays(year, month){
+  const days = [];
+  const dt = new Date(year, month, 1);
+  while(dt.getMonth()===month){
+    days.push(getISODate(dt));
+    dt.setDate(dt.getDate()+1);
+  }
+  return days;
+}
+
+let chart = null;
+
+function renderWeeklyChart(){
+  const last7 = getLast7Days();
+  const data = last7.map(day=>{
+    return tasks.filter(t=>t.date===day).length;
+  });
+  renderChart(last7.map(x=>new Date(x).toLocaleDateString('en-US',{weekday:'short'})), data, "Tasks per Day (Last 7 days)");
+}
+
+function renderMonthlyChart(){
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const days = getMonthDays(year, month);
+  const data = days.map(day=>{
+    return tasks.filter(t=>t.date===day).length;
+  });
+  let labels = [];
+  let chartData = [];
+  if(days.some((d,idx)=>data[idx]>0)){
+    labels = days.map(x=> (new Date(x)).getDate()+"");
+    chartData = data;
+  } else {
+    const last7 = getLast7Days();
+    labels = last7.map(x=> (new Date(x)).getDate()+"");
+    chartData = last7.map(day=>tasks.filter(t=>t.date===day).length);
+  }
+  renderChart(labels, chartData, "Tasks per Day (This Month)");
+}
+
+function renderChart(labels, data, label){
+  if(chart){
+    chart.data.labels=labels;
+    chart.data.datasets[0].data=data;
+    chart.options.plugins.title.text=label;
+    chart.update();
+  }else{
+    chart=new Chart(document.getElementById("tasksChart"),{
+      type:'bar',
+      data:{
+        labels: labels,
+        datasets:[{
+          label:"Tasks",
+          data:data,
+          backgroundColor:'rgba(108,99,255,0.5)',
+          borderRadius:9,
+        }]
+      },
+      options:{
+        responsive: true,
+        plugins:{
+          legend:{display:false},
+          title:{display:true, text:label, font:{size:15}}
+        },
+        scales:{
+          y:{beginAtZero:true, ticks:{stepSize:1, precision:0}}
+        }
+      }
+    });
+  }
+}
+
+let currentTab = "weekly";
+
+function showTab(tab){
+  currentTab = tab;
+  document.getElementById("weekly-tab").classList.remove("active");
+  document.getElementById("monthly-tab").classList.remove("active");
+  document.getElementById(tab+"-tab").classList.add("active");
+  document.getElementById("weeklyTasksSection").style.display = (tab==="weekly"?"block":"none");
+  document.getElementById("monthlyTasksSection").style.display = (tab==="monthly"?"block":"none");
+  document.getElementById("graphLabel").innerText = (tab==="weekly"?"Tasks This Week":"Tasks This Month");
+  if(tab==="weekly") renderWeeklyChart();
+  else renderMonthlyChart();
+}
+
+function renderWeeklyTasksList(){
+  const weekDays = getLast7Days();
+  const list = document.getElementById("weeklyTasksList");
+  list.innerHTML = "";
+  const grouped = {};
+  weekDays.forEach((day)=>{
+    grouped[day] = [];
+  });
+  tasks.forEach((t,i)=>{
+    if(grouped[t.date]!==undefined){
+      grouped[t.date].push({index:i, ...t});
+    }
+  });
+
+  weekDays.forEach(day=>{
+    const dayLabel = new Date(day).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const items = grouped[day];
+    if(items.length){
+      const wrap = document.createElement("div");
+      wrap.style.marginBottom = '9px';
+      wrap.innerHTML = `<b>${dayLabel}</b>`;
+      items.forEach(obj=>{
+        const el = document.createElement("div");
+        el.className = "task";
+        el.style.margin = "7px 0 0 0";
+        el.innerHTML = `
+          <div class="task-left">
+            <input type="checkbox" ${obj.done?"checked":""} onchange="toggle(${obj.index})">
+            <div>
+              <b>${obj.title}</b><br>
+              <span class="task-time">${obj.time||''}</span>
+            </div>
+          </div>
+          <span class="priority-${obj.priority?(obj.priority.toLowerCase()):'low'}">${obj.priority||'Low'}</span>
+          <button class="delete-btn" title="Delete Task" onclick="deleteTask(${obj.index})">&times;</button>
+        `;
+        wrap.appendChild(el);
+      });
+      list.appendChild(wrap);
+    }
+  });
+}
+
+function renderMonthlyTasksList(){
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const days = getMonthDays(year, month);
+  const list = document.getElementById("monthlyTasksList");
+  list.innerHTML = "";
+  const grouped = {};
+  days.forEach(d=>{ grouped[d]=[]; });
+  tasks.forEach((t,i)=>{
+    if(grouped[t.date]!==undefined){
+      grouped[t.date].push({index:i, ...t});
+    }
+  });
+  days.forEach(day=>{
+    const items = grouped[day];
+    if(items.length){
+      const wrap = document.createElement("div");
+      const dt = new Date(day);
+      wrap.style.marginBottom = '9px';
+      wrap.innerHTML = `<b>${dt.toLocaleString('en-US',{month:'short',day:'numeric'})}:</b>`;
+      items.forEach(obj=>{
+        const el = document.createElement("div");
+        el.className = "task";
+        el.style.margin="7px 0 0 0";
+        el.innerHTML = `
+          <div class="task-left">
+            <input type="checkbox" ${obj.done?"checked":""} onchange="toggle(${obj.index})">
+            <div>
+              <b>${obj.title}</b><br>
+              <span class="task-time">${obj.time||''}</span>
+            </div>
+          </div>
+          <span class="priority-${obj.priority?(obj.priority.toLowerCase()):'low'}">${obj.priority||'Low'}</span>
+          <button class="delete-btn" title="Delete Task" onclick="deleteTask(${obj.index})">&times;</button>
+        `;
+        wrap.appendChild(el);
+      });
+      list.appendChild(wrap);
+    }
+  });
+}
+
+function updateGraphsAndTabs(){
+  if(currentTab==="weekly"){
+    renderWeeklyChart();
+    renderWeeklyTasksList();
+  }else{
+    renderMonthlyChart();
+    renderMonthlyTasksList();
+  }
+}
+
+window.showTab = showTab; 
+window.toggle = toggle; 
+window.deleteTask = deleteTask; 
+
+render();
+updateGraphsAndTabs();
+
+</script>
+
+</body>
+</html>
